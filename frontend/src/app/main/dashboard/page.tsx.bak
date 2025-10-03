@@ -1,0 +1,260 @@
+'use client';
+
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+im            key={p      <div className="grid             className={`block p-6 rounded-lg border bg-white shadow-sm hover:shadow-md transition-all ${
+              !user ? 'cursor-not-allowed opacity-70' : 'hover:border-blue-500'
+            }`}
+          >
+            <h3 className="text-xl font-semibold mb-2 text-gray-900">{project.name}</h3>
+            <div className="text-gray-800">
+              <span>{getTotalTasks(project)} tasks</span>
+              <span className="mx-2 text-gray-400">•</span>
+              <span>{project.taskLists?.length || 0} lists</span>
+            </div>1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {projects?.map((project) => (
+          <Link
+            key={project.id}
+            href={user ? `/main/project/${project.id}` : '#'}
+            className={`block p-6 rounded-lg border bg-white shadow-sm hover:shadow-md hover:border-blue-500 transition-all ${
+              !user ? 'cursor-not-allowed opacity-70' : ''
+            }`}
+          >
+            <h3 className="text-xl font-semibold mb-3 text-gray-900">{project.name}</h3>
+            <div className="flex items-center space-x-4 text-gray-800">
+              <div className="flex items-center">
+                <svg className="w-5 h-5 mr-1.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <span>{getTotalTasks(project)} tasks</span>
+              </div>
+              <div className="flex items-center">
+                <svg className="w-5 h-5 mr-1.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                </svg>
+                <span>{project.taskLists?.length || 0} lists</span>
+              </div>
+            </div>        href={user ? `/main/project/${project.id}` : '#'}
+            className={`block p-6 rounded-lg border hover:border-blue-500 transition-colors bg-white shadow-sm ${
+              !user ? 'cursor-not-allowed opacity-70' : 'hover:shadow-md'
+            }`}
+          >
+            <h3 className="text-xl font-semibold mb-2 text-gray-900">{project.name}</h3>
+            <div className="text-gray-800 flex items-center">
+              <span className="flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                {getTotalTasks(project)} tasks
+              </span>
+              <span className="mx-2 text-gray-400">•</span>
+              <span className="flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                </svg>
+                {project.taskLists?.length || 0} lists
+              </span>
+            </div>thStore } from '@/app/stores/auth.store';
+import api from '@/app/config/api.config';
+import { Project } from '@/app/types';
+
+interface SampleProject {
+  id: string;
+  name: string;
+  ownerId: string;
+  taskLists: {
+    id: string;
+    name: string;
+    projectId: string;
+    order: number;
+    tasks: {
+      id: string;
+      title: string;
+      description: string;
+      order: number;
+      projectId: string;
+      taskListId: string;
+    }[];
+  }[];
+}
+
+type ProjectType = Project | SampleProject;
+
+export default function DashboardPage() {
+  const [isCreatingProject, setIsCreatingProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+
+  const { data: projects, isLoading } = useQuery({
+    queryKey: ['projects'],
+    queryFn: async () => {
+      if (!user) {
+        // Return sample data when not logged in
+        return [
+          {
+            id: '1',
+            name: 'Sample Project',
+            ownerId: '1',
+            taskLists: [
+              {
+                id: '1',
+                name: 'To Do',
+                projectId: '1',
+                order: 0,
+                tasks: [
+                  {
+                    id: '1',
+                    title: 'Example Task',
+                    description: 'This is a sample task. Login as admin to create real tasks.',
+                    order: 0,
+                    projectId: '1',
+                    taskListId: '1',
+                  }
+                ]
+              }
+            ]
+          }
+        ];
+      }
+      const response = await api.get<{ data: Project[] }>('/tasks/projects');
+      return response.data.data;
+    },
+  });
+
+  const createProjectMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const response = await api.post<{ data: Project }>('/tasks/projects', {
+        name,
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setIsCreatingProject(false);
+      setNewProjectName('');
+    },
+  });
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  const totalTasks = (project: ProjectType) => {
+    return project.taskLists?.reduce((acc, list) => acc + (list.tasks?.length || 0), 0) || 0;
+  };
+
+  return (
+        <div className="container mx-auto px-4 py-8">
+      <div className="flex justify-between items-center mb-8">
+        <div className="flex-1">
+          <h1 className="text-3xl font-bold text-gray-900">Projects</h1>
+          {user ? (
+            <div className="flex justify-between items-center">
+              <p className="text-gray-900">Welcome back, {user.username}!</p>
+              <button
+                onClick={() => {
+                  useAuthStore.getState().logout();
+                  window.location.href = '/';
+                }}
+                className="ml-4 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:underline"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <p className="text-gray-900">Welcome! Please login to create and manage projects.</p>
+          )}
+        </div>
+        {user && (
+          <>
+            {!isCreatingProject ? (
+              <button
+                onClick={() => setIsCreatingProject(true)}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Create Project
+              </button>
+            ) : (
+              <div className="flex space-x-2">
+                <input
+                  type="text"
+                  value={newProjectName}
+                  onChange={(e) => setNewProjectName(e.target.value)}
+                  placeholder="Project name"
+                  className="px-4 py-2 border rounded-lg"
+                />
+                <button
+                  onClick={() => createProjectMutation.mutate(newProjectName)}
+                  disabled={!newProjectName}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={() => {
+                    setIsCreatingProject(false);
+                    setNewProjectName('');
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {projects?.map((project) => (
+          <Link
+            key={project.id}
+            href={user ? `/main/project/${project.id}` : '#'}
+            className={`block p-6 rounded-lg border bg-white shadow-sm hover:shadow-md hover:border-blue-500 transition-all ${
+              !user ? 'cursor-not-allowed opacity-70' : ''
+            }`}
+          >
+            <h3 className="text-xl font-semibold mb-2">{project.name}</h3>
+            <div className="text-gray-600">
+              <span>{totalTasks(project)} tasks</span>
+              <span className="mx-2">•</span>
+              <span>{project.taskLists?.length || 0} lists</span>
+            </div>
+            {!user && (
+              <p className="mt-2 text-sm text-gray-500">
+                Login to view and manage this project
+              </p>
+            )}
+          </Link>
+        ))}
+      </div>
+
+      {/* Empty state */}
+      {projects?.length === 0 && (
+        <div className="text-center text-gray-600 mt-8">
+          <p>No projects available.</p>
+          {user && <p>Create one to get started!</p>}
+        </div>
+      )}
+
+      {/* Login/Register CTA for non-authenticated users */}
+      {!user && (
+        <div className="mt-8 p-4 bg-blue-50 rounded-lg">
+          <p className="text-blue-700">
+            👋 This is a demo view. To create and manage your own projects,{' '}
+            <Link href="/auth/login" className="font-medium underline">
+              login
+            </Link>
+            {' '}or{' '}
+            <Link href="/auth/register" className="font-medium underline">
+              register
+            </Link>
+            .
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
